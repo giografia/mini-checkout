@@ -1,0 +1,14 @@
+{
+  "name": "server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate": "node-pg-migrate up --migrations-dir migrations",
+    "seed": "node --env-file=.env src/seed.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.23.1"
+  }
+}
