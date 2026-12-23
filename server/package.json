@@ -4,10 +4,12 @@
   "type": "module",
   "scripts": {
     "migrate": "node-pg-migrate up --migrations-dir migrations",
-    "seed": "node --env-file=.env src/seed.js"
+    "seed": "node --env-file=.env src/seed.js",
+    "dev": "node --watch --env-file=.env src/index.js"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
+    "express": "^5.3.0",
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1"
   }
