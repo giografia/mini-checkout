@@ -21,5 +21,9 @@ export function useCart() {
     setCart((current) => setQuantity(current, productId, quantity));
   }
 
-  return { cart, changeQuantity };
+  function clearCart() {
+    setCart({});
+  }
+
+  return { cart, changeQuantity, clearCart };
 }

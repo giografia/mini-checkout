@@ -1,10 +1,11 @@
 import { getSubtotalCents, MAX_QUANTITY } from "../cart.js";
 import { formatCents } from "../money.js";
+import PlaceOrderButton from "./PlaceOrderButton.jsx";
 
 const roundButton =
   "size-9 rounded-full border border-slate-300 hover:border-slate-500 disabled:opacity-40";
 
-function Cart({ lines, onChangeQuantity }) {
+function Cart({ lines, onChangeQuantity, onOrderPlaced }) {
   if (lines.length === 0) {
     return (
       <p className="mt-3 text-slate-600">
@@ -72,6 +73,7 @@ function Cart({ lines, onChangeQuantity }) {
           <span>{subtotal}</span>
         </p>
       </div>
+      <PlaceOrderButton lines={lines} onOrderPlaced={onOrderPlaced} />
     </>
   );
 }
