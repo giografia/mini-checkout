@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { getCartLines, getSubtotalCents, setQuantity } from "./cart.js";
+import {
+  getCartLines,
+  getMaxQuantity,
+  getSubtotalCents,
+  setQuantity,
+} from "./cart.js";
 
 const products = [
   { id: 1, name: "Mug", priceCents: 1400 },
@@ -24,4 +29,9 @@ test("calculates line totals and the subtotal", () => {
 
   expect(lines.map((line) => line.lineTotalCents)).toEqual([2800, 14997]);
   expect(getSubtotalCents(lines)).toBe(17797);
+});
+
+test("limits the quantity to the stock", () => {
+  expect(getMaxQuantity({ stock: 3 })).toBe(3);
+  expect(getMaxQuantity({ stock: 500 })).toBe(99);
 });

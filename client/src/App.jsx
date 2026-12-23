@@ -9,20 +9,28 @@ function App() {
   const [products, setProducts] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [placedOrder, setPlacedOrder] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
   const { cart, changeQuantity, clearCart } = useCart();
 
+  //runs when page opens and again whenever reloadCount changes.
   useEffect(() => {
     async function loadProducts() {
       try {
         const response = await fetch("/api/products");
         if (!response.ok) throw new Error("Could not load products");
         setProducts(await response.json());
+        setLoadFailed(false);
       } catch {
         setLoadFailed(true);
       }
     }
     loadProducts();
-  }, []);
+  }, [reloadCount]);
+
+  //gets latest stock after an order succeeds or fails.
+  function reloadProducts() {
+    setReloadCount((count) => count + 1);
+  }
 
   function handleOrderPlaced(order) {
     clearCart();

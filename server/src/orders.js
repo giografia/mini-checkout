@@ -4,7 +4,10 @@ const MAX_QUANTITY = 99;
 
 //a problem with the request. message is safe to show to the user
 export class RequestError extends Error {
-  status = 400;
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
 }
 
 //keeps only the id and quantity so prices sent by  browser are ignored
@@ -59,14 +62,34 @@ async function addPrices(items) {
   });
 }
 
+async function takeStock(client, lines) {
+  //always update products in same order so two orders cant block each other
+  const sortedLines = [...lines].sort((a, b) => a.productId - b.productId);
+
+  for (const line of sortedLines) {
+    //checks and reduces  stock in one step so two buyers cant take the same item
+    const result = await client.query(
+      "UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1",
+      [line.quantity, line.productId],
+    );
+    if (result.rowCount === 0) {
+      throw new RequestError(
+        `Not enough stock for ${line.name}. Update your cart and try again.`,
+        409,
+      );
+    }
+  }
+}
+
 export async function createOrder(items) {
   const lines = await addPrices(items);
   const totalCents = lines.reduce((sum, line) => sum + line.lineTotalCents, 0);
 
   const client = await pool.connect();
   try {
-    //transaction: order and its items are all saved, or nothing is
+    // transaction: stock, order and items are all saved or nothing is.
     await client.query("BEGIN");
+    await takeStock(client, lines);
     const { rows } = await client.query(
       "INSERT INTO orders (total_cents) VALUES ($1) RETURNING id",
       [totalCents],

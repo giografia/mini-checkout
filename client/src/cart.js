@@ -1,5 +1,9 @@
 //the cart stores a quantity for each product id, for example { 1: 2, 3: 1 }.
 export const MAX_QUANTITY = 99;
+//most of one product a customer can order.
+export function getMaxQuantity(product) {
+  return Math.min(product.stock, MAX_QUANTITY);
+}
 
 export function setQuantity(cart, productId, quantity) {
   const newCart = { ...cart };

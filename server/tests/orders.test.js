@@ -102,3 +102,62 @@ test("saves nothing if one item fails to save", async () => {
   expect(response.status).toBe(500);
   expect(await countOrders()).toBe(0);
 });
+
+async function getStock() {
+  const { rows } = await pool.query("SELECT stock FROM products ORDER BY id");
+  return rows.map((row) => row.stock);
+}
+
+test("reduces the stock when an order is placed", async () => {
+  await request(app)
+    .post("/api/orders")
+    .send({ items: [{ productId: 1, quantity: 3 }] });
+
+  expect(await getStock()).toEqual([7, 5]);
+});
+
+test("rejects an order when one product has too little stock", async () => {
+  const response = await request(app)
+    .post("/api/orders")
+    .send({
+      items: [
+        { productId: 1, quantity: 1 },
+        { productId: 2, quantity: 6 },
+      ],
+    });
+
+  expect(response.status).toBe(409);
+  expect(await countOrders()).toBe(0);
+  expect(await getStock()).toEqual([10, 5]);
+});
+
+test("sells the last item only once", async () => {
+  await pool.query("UPDATE products SET stock = 1 WHERE id = 2");
+
+  //lock lamp so all five buyers are waiting for it at the same time
+  const blocker = await pool.connect();
+  await blocker.query("BEGIN");
+  await blocker.query("SELECT * FROM products WHERE id = 2 FOR UPDATE");
+
+  const buyLamp = () =>
+    request(app)
+      .post("/api/orders")
+      .send({ items: [{ productId: 2, quantity: 1 }] });
+  const orders = Promise.all([
+    buyLamp(),
+    buyLamp(),
+    buyLamp(),
+    buyLamp(),
+    buyLamp(),
+  ]);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+
+  //remove the lock and let them all compete.
+  await blocker.query("COMMIT");
+  blocker.release();
+
+  const statuses = (await orders).map((response) => response.status).sort();
+  expect(statuses).toEqual([201, 409, 409, 409, 409]);
+  expect(await countOrders()).toBe(1);
+  expect(await getStock()).toEqual([10, 0]);
+});
